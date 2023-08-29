@@ -4,7 +4,9 @@
 
 #include <cstdint>
 #include <limits>
+#include <stdexcept>
 #include <type_traits>
+#include <vector>
 
 #include "bank_error.hpp"
 #include "current_account.hpp"
@@ -57,6 +59,45 @@ TEST(Account, DepositThatWouldOverflowChangesNothing) {
   EXPECT_EQ(account.balance(), kMaxCents - 5);
   account.deposit(5);
   EXPECT_EQ(account.balance(), kMaxCents);
+}
+
+TEST(AccountHistory, RecordsTypeAmountTimeAndBalance) {
+  SavingsAccount account(1, "Asha");
+  account.deposit(1000, TransactionType::Deposit, 100);
+  account.withdraw(300, TransactionType::TransferOut, 200);
+
+  const std::vector<Transaction> expected = {
+      {TransactionType::Deposit, 1000, 100, 1000},
+      {TransactionType::TransferOut, 300, 200, 700},
+  };
+  EXPECT_EQ(account.history(), expected);
+}
+
+TEST(AccountHistory, UsesTheCurrentTimeByDefault) {
+  SavingsAccount account(1, "Asha");
+  const std::int64_t before = unix_now();
+  account.deposit(1000);
+  const std::int64_t after = unix_now();
+  EXPECT_GE(account.history().at(0).time, before);
+  EXPECT_LE(account.history().at(0).time, after);
+}
+
+TEST(AccountHistory, RefusedRequestsLeaveNoRecord) {
+  SavingsAccount account(1, "Asha");
+  EXPECT_THROW(account.deposit(0), BankError);
+  EXPECT_THROW(account.withdraw(1), BankError);
+  EXPECT_TRUE(account.history().empty());
+}
+
+TEST(AccountHistory, RejectsATypeOfTheWrongDirection) {
+  SavingsAccount account(1, "Asha");
+  account.deposit(1000);
+  EXPECT_THROW(account.deposit(1, TransactionType::Withdrawal),
+               std::invalid_argument);
+  EXPECT_THROW(account.withdraw(1, TransactionType::TransferIn),
+               std::invalid_argument);
+  EXPECT_EQ(account.balance(), 1000);
+  EXPECT_EQ(account.history().size(), 1U);
 }
 
 TEST(SavingsAccount, CanWithdrawExactlyTheBalance) {

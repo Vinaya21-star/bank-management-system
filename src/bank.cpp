@@ -51,8 +51,9 @@ void Bank::transfer(int from_id, int to_id, std::int64_t cents) {
   from.check_withdraw(cents);
   to.check_deposit(cents);
 
-  from.withdraw(cents);
-  to.deposit(cents);
+  const std::int64_t time = unix_now();  // the same on both sides
+  from.withdraw(cents, TransactionType::TransferOut, time);
+  to.deposit(cents, TransactionType::TransferIn, time);
 }
 
 Account& Bank::get(int id) const {

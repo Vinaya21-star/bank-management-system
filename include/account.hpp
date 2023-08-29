@@ -2,6 +2,9 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
+
+#include "transaction.hpp"
 
 // Rules shared by every kind of account. All amounts are whole cents.
 class Account {
@@ -14,9 +17,16 @@ class Account {
   Account(const Account&) = delete;
   Account& operator=(const Account&) = delete;
 
-  // Both throw BankError and change nothing if the amount isn't allowed.
-  void deposit(std::int64_t cents);
-  void withdraw(std::int64_t cents);
+  // The only two ways to change a balance, and each adds one line to the
+  // history. Both throw BankError and change nothing if the amount isn't
+  // allowed. Passing a type of the wrong direction is a bug in the caller and
+  // throws std::invalid_argument.
+  void deposit(std::int64_t cents,
+               TransactionType type = TransactionType::Deposit,
+               std::int64_t time = unix_now());
+  void withdraw(std::int64_t cents,
+                TransactionType type = TransactionType::Withdrawal,
+                std::int64_t time = unix_now());
 
   // The rules that deposit and withdraw apply, without making the change. A
   // transfer uses them to check both sides before it touches either.
@@ -26,6 +36,7 @@ class Account {
   int id() const { return id_; }
   const std::string& owner() const { return owner_; }
   std::int64_t balance() const { return balance_; }
+  const std::vector<Transaction>& history() const { return history_; }
 
   // The most that can be withdrawn right now.
   virtual std::int64_t available() const = 0;
@@ -34,4 +45,5 @@ class Account {
   int id_;
   std::string owner_;
   std::int64_t balance_ = 0;
+  std::vector<Transaction> history_;  // oldest first
 };

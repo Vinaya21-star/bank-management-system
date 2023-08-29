@@ -1,6 +1,7 @@
 #include "account.hpp"
 
 #include <limits>
+#include <stdexcept>
 #include <utility>
 
 #include "bank_error.hpp"
@@ -42,12 +43,24 @@ void Account::check_withdraw(std::int64_t cents) const {
   }
 }
 
-void Account::deposit(std::int64_t cents) {
+void Account::deposit(std::int64_t cents, TransactionType type,
+                      std::int64_t time) {
+  if (!is_incoming(type)) {
+    throw std::invalid_argument("deposit needs an incoming transaction type");
+  }
   check_deposit(cents);
+  // Record first: adding to the vector can run out of memory and throw, while
+  // changing the balance can't. This way the two always agree.
+  history_.push_back({type, cents, time, balance_ + cents});
   balance_ += cents;
 }
 
-void Account::withdraw(std::int64_t cents) {
+void Account::withdraw(std::int64_t cents, TransactionType type,
+                       std::int64_t time) {
+  if (is_incoming(type)) {
+    throw std::invalid_argument("withdraw needs an outgoing transaction type");
+  }
   check_withdraw(cents);
+  history_.push_back({type, cents, time, balance_ - cents});
   balance_ -= cents;
 }

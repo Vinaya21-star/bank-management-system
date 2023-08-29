@@ -98,6 +98,22 @@ TEST(BankTransfer, MovesTheMoney) {
   EXPECT_EQ(bank.find(to).balance(), 1000);
 }
 
+TEST(BankTransfer, IsRecordedInBothHistories) {
+  Bank bank;
+  const int from = open_savings(bank, "Asha");
+  const int to = open_savings(bank, "Ravi");
+  bank.deposit(from, 1000);
+  bank.transfer(from, to, 400);
+
+  const Transaction& sent = bank.find(from).history().back();
+  const Transaction& received = bank.find(to).history().back();
+  EXPECT_EQ(sent.type, TransactionType::TransferOut);
+  EXPECT_EQ(sent.balance_after, 600);
+  EXPECT_EQ(received.type, TransactionType::TransferIn);
+  EXPECT_EQ(received.balance_after, 400);
+  EXPECT_EQ(sent.time, received.time);
+}
+
 TEST(BankTransfer, FailureChangesNeitherAccount) {
   constexpr std::int64_t max = std::numeric_limits<std::int64_t>::max();
   Bank bank;
@@ -119,6 +135,9 @@ TEST(BankTransfer, FailureChangesNeitherAccount) {
   EXPECT_EQ(bank.find(from).balance(), 1000);
   EXPECT_EQ(bank.find(to).balance(), 500);
   EXPECT_EQ(bank.find(full).balance(), max);
+  for (int id : {from, to, full}) {
+    EXPECT_EQ(bank.find(id).history().size(), 1U);  // just the first deposit
+  }
 }
 
 TEST(BankTransfer, RandomTransfersKeepTheTotal) {

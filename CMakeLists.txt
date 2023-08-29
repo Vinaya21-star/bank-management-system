@@ -26,7 +26,8 @@ include(GoogleTest)
 add_library(bank_core
   src/account.cpp
   src/bank.cpp
-  src/current_account.cpp)
+  src/current_account.cpp
+  src/transaction.cpp)
 target_include_directories(bank_core PUBLIC include)
 
 add_executable(tests
