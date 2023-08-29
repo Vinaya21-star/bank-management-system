@@ -7,6 +7,7 @@
 #include <type_traits>
 
 #include "bank_error.hpp"
+#include "current_account.hpp"
 #include "savings_account.hpp"
 
 namespace {
@@ -70,6 +71,43 @@ TEST(SavingsAccount, OneCentTooMuchFailsAndChangesNothing) {
   account.deposit(1000);
   EXPECT_THROW(account.withdraw(1001), BankError);
   EXPECT_EQ(account.balance(), 1000);
+}
+
+TEST(CurrentAccount, CanWithdrawExactlyDownToTheLimit) {
+  CurrentAccount account(1, "Ravi", 50000);
+  account.deposit(1000);
+  EXPECT_EQ(account.available(), 51000);
+  account.withdraw(51000);
+  EXPECT_EQ(account.balance(), -50000);
+  EXPECT_EQ(account.available(), 0);
+}
+
+TEST(CurrentAccount, OneCentOverTheLimitFailsAndChangesNothing) {
+  CurrentAccount account(1, "Ravi", 50000);
+  account.deposit(1000);
+  EXPECT_THROW(account.withdraw(51001), BankError);
+  EXPECT_EQ(account.balance(), 1000);
+}
+
+TEST(CurrentAccount, DepositPaysBackTheOverdraft) {
+  CurrentAccount account(1, "Ravi", 50000);
+  account.withdraw(20000);
+  account.deposit(25000);
+  EXPECT_EQ(account.balance(), 5000);
+}
+
+TEST(CurrentAccount, RejectsNegativeLimit) {
+  EXPECT_THROW(CurrentAccount(1, "Ravi", -1), BankError);
+}
+
+TEST(CurrentAccount, HugeBalanceAndLimitDoNotOverflow) {
+  CurrentAccount account(1, "Ravi", kMaxCents);
+  account.withdraw(kMaxCents);
+  EXPECT_EQ(account.balance(), -kMaxCents);
+  account.deposit(kMaxCents);
+  account.deposit(kMaxCents);
+  EXPECT_EQ(account.balance(), kMaxCents);
+  EXPECT_EQ(account.available(), kMaxCents);
 }
 
 }  // namespace

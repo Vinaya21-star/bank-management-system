@@ -1,0 +1,15 @@
+#pragma once
+
+#include "account.hpp"
+
+// Can go below zero, down to a fixed overdraft limit.
+class CurrentAccount : public Account {
+ public:
+  // The limit is a positive number of cents: 50000 allows a balance of -500.00.
+  CurrentAccount(int id, std::string owner, std::int64_t overdraft_limit);
+
+  std::int64_t available() const override;
+
+ private:
+  std::int64_t overdraft_limit_;
+};
