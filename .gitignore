@@ -1,0 +1,4 @@
+build*/
+# Data files the program writes
+bank.txt
+*.tmp
