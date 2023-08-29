@@ -27,6 +27,7 @@ add_library(bank_core
   src/account.cpp
   src/bank.cpp
   src/current_account.cpp
+  src/savings_account.cpp
   src/transaction.cpp)
 target_include_directories(bank_core PUBLIC include)
 

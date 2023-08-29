@@ -41,6 +41,9 @@ class Account {
   // The most that can be withdrawn right now.
   virtual std::int64_t available() const = 0;
 
+  // Whatever this kind of account does once a month, such as adding interest.
+  virtual void month_end() = 0;
+
  private:
   int id_;
   std::string owner_;

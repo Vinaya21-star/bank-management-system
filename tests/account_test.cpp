@@ -22,27 +22,27 @@ static_assert(!std::is_copy_constructible_v<SavingsAccount>);
 static_assert(!std::is_copy_assignable_v<SavingsAccount>);
 
 TEST(Account, StartsEmpty) {
-  SavingsAccount account(7, "Asha");
+  SavingsAccount account(7, "Asha", 250);
   EXPECT_EQ(account.id(), 7);
   EXPECT_EQ(account.owner(), "Asha");
   EXPECT_EQ(account.balance(), 0);
 }
 
 TEST(Account, RejectsBadIdAndEmptyOwner) {
-  EXPECT_THROW(SavingsAccount(0, "Asha"), BankError);
-  EXPECT_THROW(SavingsAccount(-1, "Asha"), BankError);
-  EXPECT_THROW(SavingsAccount(1, ""), BankError);
+  EXPECT_THROW(SavingsAccount(0, "Asha", 250), BankError);
+  EXPECT_THROW(SavingsAccount(-1, "Asha", 250), BankError);
+  EXPECT_THROW(SavingsAccount(1, "", 250), BankError);
 }
 
 TEST(Account, DepositAndWithdrawChangeTheBalance) {
-  SavingsAccount account(1, "Asha");
+  SavingsAccount account(1, "Asha", 250);
   account.deposit(1000);
   account.withdraw(300);
   EXPECT_EQ(account.balance(), 700);
 }
 
 TEST(Account, RejectsZeroAndNegativeAmounts) {
-  SavingsAccount account(1, "Asha");
+  SavingsAccount account(1, "Asha", 250);
   account.deposit(1000);
   for (std::int64_t bad : {std::int64_t{0}, std::int64_t{-1},
                            std::numeric_limits<std::int64_t>::min()}) {
@@ -53,7 +53,7 @@ TEST(Account, RejectsZeroAndNegativeAmounts) {
 }
 
 TEST(Account, DepositThatWouldOverflowChangesNothing) {
-  SavingsAccount account(1, "Asha");
+  SavingsAccount account(1, "Asha", 250);
   account.deposit(kMaxCents - 5);
   EXPECT_THROW(account.deposit(6), BankError);
   EXPECT_EQ(account.balance(), kMaxCents - 5);
@@ -62,7 +62,7 @@ TEST(Account, DepositThatWouldOverflowChangesNothing) {
 }
 
 TEST(AccountHistory, RecordsTypeAmountTimeAndBalance) {
-  SavingsAccount account(1, "Asha");
+  SavingsAccount account(1, "Asha", 250);
   account.deposit(1000, TransactionType::Deposit, 100);
   account.withdraw(300, TransactionType::TransferOut, 200);
 
@@ -74,7 +74,7 @@ TEST(AccountHistory, RecordsTypeAmountTimeAndBalance) {
 }
 
 TEST(AccountHistory, UsesTheCurrentTimeByDefault) {
-  SavingsAccount account(1, "Asha");
+  SavingsAccount account(1, "Asha", 250);
   const std::int64_t before = unix_now();
   account.deposit(1000);
   const std::int64_t after = unix_now();
@@ -83,14 +83,14 @@ TEST(AccountHistory, UsesTheCurrentTimeByDefault) {
 }
 
 TEST(AccountHistory, RefusedRequestsLeaveNoRecord) {
-  SavingsAccount account(1, "Asha");
+  SavingsAccount account(1, "Asha", 250);
   EXPECT_THROW(account.deposit(0), BankError);
   EXPECT_THROW(account.withdraw(1), BankError);
   EXPECT_TRUE(account.history().empty());
 }
 
 TEST(AccountHistory, RejectsATypeOfTheWrongDirection) {
-  SavingsAccount account(1, "Asha");
+  SavingsAccount account(1, "Asha", 250);
   account.deposit(1000);
   EXPECT_THROW(account.deposit(1, TransactionType::Withdrawal),
                std::invalid_argument);
@@ -101,17 +101,74 @@ TEST(AccountHistory, RejectsATypeOfTheWrongDirection) {
 }
 
 TEST(SavingsAccount, CanWithdrawExactlyTheBalance) {
-  SavingsAccount account(1, "Asha");
+  SavingsAccount account(1, "Asha", 250);
   account.deposit(1000);
   account.withdraw(1000);
   EXPECT_EQ(account.balance(), 0);
 }
 
 TEST(SavingsAccount, OneCentTooMuchFailsAndChangesNothing) {
-  SavingsAccount account(1, "Asha");
+  SavingsAccount account(1, "Asha", 250);
   account.deposit(1000);
   EXPECT_THROW(account.withdraw(1001), BankError);
   EXPECT_EQ(account.balance(), 1000);
+}
+
+TEST(MonthlyInterest, RoundsToTheNearestCentHalfUp) {
+  // At 12% a year, one month is exactly 1%.
+  EXPECT_EQ(monthly_interest(10000, 1200), 100);
+  EXPECT_EQ(monthly_interest(49, 1200), 0);   // 0.49 cents
+  EXPECT_EQ(monthly_interest(50, 1200), 1);   // 0.50 cents
+  EXPECT_EQ(monthly_interest(149, 1200), 1);  // 1.49 cents
+  EXPECT_EQ(monthly_interest(150, 1200), 2);  // 1.50 cents
+  // 1,000.00 at 2.50% is 208.33 cents a month.
+  EXPECT_EQ(monthly_interest(100000, 250), 208);
+  EXPECT_EQ(monthly_interest(0, 250), 0);
+  EXPECT_EQ(monthly_interest(100000, 0), 0);
+}
+
+TEST(MonthlyInterest, LargestBalanceAndRateDoNotOverflow) {
+  // 100% a year is a twelfth of the balance each month.
+  EXPECT_EQ(monthly_interest(kMaxCents, 10000), kMaxCents / 12 + 1);
+  static_assert(kMaxCents % 12 == 7);  // 7/12 of a cent rounds up
+}
+
+TEST(SavingsAccount, MonthEndAddsInterestToBalanceAndHistory) {
+  SavingsAccount account(1, "Asha", 1200);
+  account.deposit(10000);
+  account.month_end();
+  EXPECT_EQ(account.balance(), 10100);
+  EXPECT_EQ(account.history().back().type, TransactionType::Interest);
+  EXPECT_EQ(account.history().back().cents, 100);
+}
+
+TEST(SavingsAccount, MonthEndWithoutInterestLeavesNoRecord) {
+  SavingsAccount account(1, "Asha", 1200);
+  account.month_end();
+  EXPECT_TRUE(account.history().empty());
+}
+
+TEST(SavingsAccount, InterestThatWouldOverflowChangesNothing) {
+  SavingsAccount account(1, "Asha", 1200);
+  account.deposit(kMaxCents);
+  EXPECT_THROW(account.month_end(), BankError);
+  EXPECT_EQ(account.balance(), kMaxCents);
+  EXPECT_EQ(account.history().size(), 1U);
+}
+
+TEST(SavingsAccount, RejectsRatesOutsideZeroToOneHundredPercent) {
+  EXPECT_THROW(SavingsAccount(1, "Asha", -1), BankError);
+  EXPECT_THROW(SavingsAccount(1, "Asha", 10001), BankError);
+  EXPECT_NO_THROW(SavingsAccount(1, "Asha", 0));
+  EXPECT_NO_THROW(SavingsAccount(1, "Asha", 10000));
+}
+
+TEST(CurrentAccount, MonthEndChangesNothing) {
+  CurrentAccount account(1, "Ravi", 50000);
+  account.withdraw(1000);
+  account.month_end();
+  EXPECT_EQ(account.balance(), -1000);
+  EXPECT_EQ(account.history().size(), 1U);
 }
 
 TEST(CurrentAccount, CanWithdrawExactlyDownToTheLimit) {

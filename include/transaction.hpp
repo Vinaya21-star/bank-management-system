@@ -2,12 +2,19 @@
 
 #include <cstdint>
 
-enum class TransactionType { Deposit, Withdrawal, TransferIn, TransferOut };
+enum class TransactionType {
+  Deposit,
+  Withdrawal,
+  TransferIn,
+  TransferOut,
+  Interest,
+};
 
 // True for the types that add money to an account.
 constexpr bool is_incoming(TransactionType type) {
   return type == TransactionType::Deposit ||
-         type == TransactionType::TransferIn;
+         type == TransactionType::TransferIn ||
+         type == TransactionType::Interest;
 }
 
 // One line of an account's history.

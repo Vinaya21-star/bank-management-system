@@ -15,7 +15,7 @@ class Bank {
   int next_id() const { return next_id_; }
 
   // The caller builds the account, so the bank needs no list of types:
-  //   bank.open(std::make_unique<SavingsAccount>(bank.next_id(), "Asha"));
+  //   bank.open(std::make_unique<SavingsAccount>(bank.next_id(), "Asha", 250));
   // Returns the account's number.
   int open(std::unique_ptr<Account> account);
 

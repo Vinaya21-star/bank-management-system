@@ -16,7 +16,8 @@
 namespace {
 
 int open_savings(Bank& bank, const std::string& owner) {
-  return bank.open(std::make_unique<SavingsAccount>(bank.next_id(), owner));
+  return bank.open(
+      std::make_unique<SavingsAccount>(bank.next_id(), owner, 250));
 }
 
 int open_current(Bank& bank, const std::string& owner, std::int64_t limit) {
@@ -43,8 +44,8 @@ TEST(Bank, UnknownAccountIsAnError) {
 
 TEST(Bank, RefusesADuplicateNumberAndKeepsTheFirstAccount) {
   Bank bank;
-  bank.open(std::make_unique<SavingsAccount>(5, "Asha"));
-  EXPECT_THROW(bank.open(std::make_unique<SavingsAccount>(5, "Ravi")),
+  bank.open(std::make_unique<SavingsAccount>(5, "Asha", 250));
+  EXPECT_THROW(bank.open(std::make_unique<SavingsAccount>(5, "Ravi", 250)),
                BankError);
   EXPECT_EQ(bank.find(5).owner(), "Asha");
 }
@@ -54,7 +55,7 @@ TEST(Bank, RefusesNullAndTheLastPossibleNumber) {
   EXPECT_THROW(bank.open(nullptr), BankError);
   // Taking INT_MAX would make next_id overflow.
   EXPECT_THROW(bank.open(std::make_unique<SavingsAccount>(
-                   std::numeric_limits<int>::max(), "Asha")),
+                   std::numeric_limits<int>::max(), "Asha", 250)),
                BankError);
 }
 
