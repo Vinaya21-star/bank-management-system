@@ -23,7 +23,11 @@ FetchContent_MakeAvailable(googletest)
 enable_testing()
 include(GoogleTest)
 
+add_library(bank_core
+  src/account.cpp)
+target_include_directories(bank_core PUBLIC include)
+
 add_executable(tests
-  tests/setup_test.cpp)
-target_link_libraries(tests PRIVATE GTest::gtest_main)
+  tests/account_test.cpp)
+target_link_libraries(tests PRIVATE bank_core GTest::gtest_main)
 gtest_discover_tests(tests)
