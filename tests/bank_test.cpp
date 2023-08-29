@@ -2,9 +2,12 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
 #include <limits>
 #include <memory>
+#include <random>
 #include <string>
+#include <vector>
 
 #include "bank_error.hpp"
 #include "current_account.hpp"
@@ -83,6 +86,73 @@ TEST(Bank, NeverReusesANumber) {
   const int first = open_savings(bank, "Asha");
   bank.close(first);
   EXPECT_NE(open_savings(bank, "Ravi"), first);
+}
+
+TEST(BankTransfer, MovesTheMoney) {
+  Bank bank;
+  const int from = open_savings(bank, "Asha");
+  const int to = open_savings(bank, "Ravi");
+  bank.deposit(from, 1000);
+  bank.transfer(from, to, 1000);
+  EXPECT_EQ(bank.find(from).balance(), 0);
+  EXPECT_EQ(bank.find(to).balance(), 1000);
+}
+
+TEST(BankTransfer, FailureChangesNeitherAccount) {
+  constexpr std::int64_t max = std::numeric_limits<std::int64_t>::max();
+  Bank bank;
+  const int from = open_savings(bank, "Asha");
+  const int to = open_savings(bank, "Ravi");
+  const int full = open_savings(bank, "Full");
+  bank.deposit(from, 1000);
+  bank.deposit(to, 500);
+  bank.deposit(full, max);
+
+  EXPECT_THROW(bank.transfer(from, to, 1001), BankError);  // too much
+  EXPECT_THROW(bank.transfer(from, to, 0), BankError);
+  EXPECT_THROW(bank.transfer(from, to, -1), BankError);
+  EXPECT_THROW(bank.transfer(from, from, 100), BankError);  // same account
+  EXPECT_THROW(bank.transfer(from, 99, 100), BankError);    // no such account
+  EXPECT_THROW(bank.transfer(99, to, 100), BankError);
+  EXPECT_THROW(bank.transfer(from, full, 100), BankError);  // no room for it
+
+  EXPECT_EQ(bank.find(from).balance(), 1000);
+  EXPECT_EQ(bank.find(to).balance(), 500);
+  EXPECT_EQ(bank.find(full).balance(), max);
+}
+
+TEST(BankTransfer, RandomTransfersKeepTheTotal) {
+  Bank bank;
+  std::vector<int> ids;
+  std::int64_t expected_total = 0;
+  for (int i = 0; i < 10; ++i) {
+    ids.push_back(i % 2 == 0 ? open_savings(bank, "Saver")
+                             : open_current(bank, "Spender", 20000));
+    bank.deposit(ids.back(), 10000);
+    expected_total += 10000;
+  }
+
+  std::mt19937 random(12345);  // fixed seed, so a failure can be repeated
+  std::uniform_int_distribution<std::size_t> pick(0, ids.size() - 1);
+  std::uniform_int_distribution<std::int64_t> amount(-100, 15000);
+  int done = 0;
+  int refused = 0;
+  for (int i = 0; i < 1000; ++i) {
+    try {
+      bank.transfer(ids[pick(random)], ids[pick(random)], amount(random));
+      ++done;
+    } catch (const BankError&) {
+      ++refused;
+    }
+    std::int64_t total = 0;
+    for (int id : ids) {
+      total += bank.find(id).balance();
+    }
+    ASSERT_EQ(total, expected_total) << "after transfer " << i;
+  }
+  // Make sure the run covered both outcomes.
+  EXPECT_GT(done, 100);
+  EXPECT_GT(refused, 100);
 }
 
 }  // namespace

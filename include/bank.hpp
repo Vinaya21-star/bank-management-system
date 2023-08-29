@@ -28,6 +28,9 @@ class Bank {
   void deposit(int id, std::int64_t cents);
   void withdraw(int id, std::int64_t cents);
 
+  // Moves the money completely, or throws and changes neither account.
+  void transfer(int from_id, int to_id, std::int64_t cents);
+
  private:
   Account& get(int id) const;
 

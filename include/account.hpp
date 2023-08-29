@@ -18,6 +18,11 @@ class Account {
   void deposit(std::int64_t cents);
   void withdraw(std::int64_t cents);
 
+  // The rules that deposit and withdraw apply, without making the change. A
+  // transfer uses them to check both sides before it touches either.
+  void check_deposit(std::int64_t cents) const;
+  void check_withdraw(std::int64_t cents) const;
+
   int id() const { return id_; }
   const std::string& owner() const { return owner_; }
   std::int64_t balance() const { return balance_; }

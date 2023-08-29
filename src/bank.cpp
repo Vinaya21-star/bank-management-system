@@ -40,6 +40,21 @@ void Bank::deposit(int id, std::int64_t cents) { get(id).deposit(cents); }
 
 void Bank::withdraw(int id, std::int64_t cents) { get(id).withdraw(cents); }
 
+void Bank::transfer(int from_id, int to_id, std::int64_t cents) {
+  Account& from = get(from_id);
+  Account& to = get(to_id);
+  if (from_id == to_id) {
+    throw BankError("the two accounts must be different");
+  }
+  // Check both sides first. After this neither change below can be refused,
+  // so there is never a half-finished transfer to undo.
+  from.check_withdraw(cents);
+  to.check_deposit(cents);
+
+  from.withdraw(cents);
+  to.deposit(cents);
+}
+
 Account& Bank::get(int id) const {
   const auto it = accounts_.find(id);
   if (it == accounts_.end()) {
