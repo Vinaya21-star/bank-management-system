@@ -91,8 +91,8 @@ TEST(Bank, NeverReusesANumber) {
 
 TEST(BankMonthEnd, PaysInterestOnlyWhereItIsDue) {
   Bank bank;
-  const int saver = bank.open(
-      std::make_unique<SavingsAccount>(bank.next_id(), "Asha", 1200));
+  const int saver =
+      bank.open(std::make_unique<SavingsAccount>(bank.next_id(), "Asha", 1200));
   const int spender = open_current(bank, "Ravi", 50000);
   bank.deposit(saver, 10000);
   bank.deposit(spender, 10000);
@@ -106,8 +106,8 @@ TEST(BankMonthEnd, PaysInterestOnlyWhereItIsDue) {
 TEST(BankMonthEnd, OneFailureIsReportedAndDoesNotStopTheRest) {
   Bank bank;
   const int full = open_savings(bank, "Full");
-  const int saver = bank.open(
-      std::make_unique<SavingsAccount>(bank.next_id(), "Asha", 1200));
+  const int saver =
+      bank.open(std::make_unique<SavingsAccount>(bank.next_id(), "Asha", 1200));
   bank.deposit(full, std::numeric_limits<std::int64_t>::max());
   bank.deposit(saver, 10000);
 

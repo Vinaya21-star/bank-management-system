@@ -22,11 +22,20 @@ std::string escape(const std::string& field) {
   std::string result;
   for (char c : field) {
     switch (c) {
-      case '\\': result += "\\\\"; break;
-      case ',': result += "\\c"; break;
-      case '\n': result += "\\n"; break;
-      case '\r': result += "\\r"; break;
-      default: result += c;
+      case '\\':
+        result += "\\\\";
+        break;
+      case ',':
+        result += "\\c";
+        break;
+      case '\n':
+        result += "\\n";
+        break;
+      case '\r':
+        result += "\\r";
+        break;
+      default:
+        result += c;
     }
   }
   return result;
@@ -42,11 +51,20 @@ std::string unescape(const std::string& field) {
     ++i;  // look at the character after the backslash
     const char code = i < field.size() ? field[i] : '\0';
     switch (code) {
-      case '\\': result += '\\'; break;
-      case 'c': result += ','; break;
-      case 'n': result += '\n'; break;
-      case 'r': result += '\r'; break;
-      default: throw StorageError("unknown escape sequence");
+      case '\\':
+        result += '\\';
+        break;
+      case 'c':
+        result += ',';
+        break;
+      case 'n':
+        result += '\n';
+        break;
+      case 'r':
+        result += '\r';
+        break;
+      default:
+        throw StorageError("unknown escape sequence");
     }
   }
   return result;
