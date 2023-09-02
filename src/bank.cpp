@@ -7,6 +7,12 @@
 
 #include "bank_error.hpp"
 
+Bank::Bank(int next_id) : next_id_(next_id) {
+  if (next_id_ <= 0) {
+    throw BankError("the next account number must be more than zero");
+  }
+}
+
 int Bank::open(std::unique_ptr<Account> account) {
   if (!account) {
     throw BankError("there is no account to open");
@@ -35,6 +41,14 @@ void Bank::close(int id) {
 }
 
 const Account& Bank::find(int id) const { return get(id); }
+
+std::vector<const Account*> Bank::accounts() const {
+  std::vector<const Account*> result;
+  for (const auto& [id, account] : accounts_) {
+    result.push_back(account.get());
+  }
+  return result;
+}
 
 void Bank::deposit(int id, std::int64_t cents) { get(id).deposit(cents); }
 

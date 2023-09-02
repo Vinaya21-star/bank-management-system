@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <string>
 
 #include "account.hpp"
 #include "bank.hpp"
@@ -28,6 +29,8 @@ class StudentAccount : public Account {
       withdraw(200);
     }
   }
+  std::string type_name() const override { return "student"; }
+  std::int64_t terms() const override { return 0; }
 };
 
 class ThirdAccountType : public ::testing::Test {

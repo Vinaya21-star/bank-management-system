@@ -89,6 +89,27 @@ TEST(Bank, NeverReusesANumber) {
   EXPECT_NE(open_savings(bank, "Ravi"), first);
 }
 
+TEST(Bank, ContinuesFromAGivenNumber) {
+  Bank bank(40);
+  EXPECT_EQ(open_savings(bank, "Asha"), 40);
+  EXPECT_EQ(bank.next_id(), 41);
+  EXPECT_THROW(Bank(0), BankError);
+}
+
+TEST(Bank, ListsAccountsInNumberOrder) {
+  Bank bank;
+  bank.open(std::make_unique<SavingsAccount>(9, "Nine", 250));
+  bank.open(std::make_unique<CurrentAccount>(3, "Three", 50000));
+  const auto accounts = bank.accounts();
+  ASSERT_EQ(accounts.size(), 2U);
+  EXPECT_EQ(accounts[0]->id(), 3);
+  EXPECT_EQ(accounts[0]->type_name(), "current");
+  EXPECT_EQ(accounts[0]->terms(), 50000);
+  EXPECT_EQ(accounts[1]->id(), 9);
+  EXPECT_EQ(accounts[1]->type_name(), "savings");
+  EXPECT_EQ(accounts[1]->terms(), 250);
+}
+
 TEST(BankMonthEnd, PaysInterestOnlyWhereItIsDue) {
   Bank bank;
   const int saver =

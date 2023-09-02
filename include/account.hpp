@@ -44,6 +44,14 @@ class Account {
   // Whatever this kind of account does once a month, such as adding interest.
   virtual void month_end() = 0;
 
+  // The short name of this kind of account, such as "savings".
+  virtual std::string type_name() const = 0;
+
+  // The number this kind of account is opened with: an interest rate, an
+  // overdraft limit, or 0 if it has none. Together with type_name it is what
+  // has to be saved to build the same account again.
+  virtual std::int64_t terms() const = 0;
+
  private:
   int id_;
   std::string owner_;

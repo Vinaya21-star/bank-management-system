@@ -10,6 +10,8 @@ class SavingsAccount : public Account {
 
   std::int64_t available() const override { return balance(); }
   void month_end() override;
+  std::string type_name() const override { return "savings"; }
+  std::int64_t terms() const override { return yearly_rate_bp_; }
 
  private:
   std::int64_t yearly_rate_bp_;

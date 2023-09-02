@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
+#include <string>
 
 enum class TransactionType {
   Deposit,
@@ -16,6 +18,10 @@ constexpr bool is_incoming(TransactionType type) {
          type == TransactionType::TransferIn ||
          type == TransactionType::Interest;
 }
+
+// Names such as "transfer in", used on screen and in the data file.
+std::string to_string(TransactionType type);
+std::optional<TransactionType> transaction_type_from(const std::string& name);
 
 // One line of an account's history.
 struct Transaction {

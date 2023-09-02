@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <stdexcept>
 #include <type_traits>
 #include <vector>
@@ -71,6 +72,16 @@ TEST(AccountHistory, RecordsTypeAmountTimeAndBalance) {
       {TransactionType::TransferOut, 300, 200, 700},
   };
   EXPECT_EQ(account.history(), expected);
+}
+
+TEST(TransactionType, NamesConvertBothWays) {
+  for (TransactionType type :
+       {TransactionType::Deposit, TransactionType::Withdrawal,
+        TransactionType::TransferIn, TransactionType::TransferOut,
+        TransactionType::Interest}) {
+    EXPECT_EQ(transaction_type_from(to_string(type)), type);
+  }
+  EXPECT_EQ(transaction_type_from("gift"), std::nullopt);
 }
 
 TEST(AccountHistory, UsesTheCurrentTimeByDefault) {

@@ -11,6 +11,9 @@
 // type, and it never prints: callers get results back or a BankError.
 class Bank {
  public:
+  // A bank loaded from a file continues from the saved next number.
+  explicit Bank(int next_id = 1);
+
   // The number to give the next account. Numbers are never used twice, so an
   // old account number can't end up pointing at somebody else.
   int next_id() const { return next_id_; }
@@ -25,6 +28,7 @@ class Bank {
 
   // Read-only, so that every change goes through the bank.
   const Account& find(int id) const;
+  std::vector<const Account*> accounts() const;  // in number order
 
   void deposit(int id, std::int64_t cents);
   void withdraw(int id, std::int64_t cents);
@@ -42,5 +46,5 @@ class Bank {
 
   // A map rather than an unordered_map, so accounts are always in number order.
   std::map<int, std::unique_ptr<Account>> accounts_;
-  int next_id_ = 1;
+  int next_id_;
 };
