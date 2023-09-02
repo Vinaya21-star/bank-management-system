@@ -27,6 +27,7 @@ add_library(bank_core
   src/account.cpp
   src/bank.cpp
   src/current_account.cpp
+  src/record.cpp
   src/savings_account.cpp
   src/transaction.cpp)
 target_include_directories(bank_core PUBLIC include)
@@ -34,6 +35,7 @@ target_include_directories(bank_core PUBLIC include)
 add_executable(tests
   tests/account_test.cpp
   tests/bank_test.cpp
+  tests/record_test.cpp
   tests/third_account_type_test.cpp)
 target_link_libraries(tests PRIVATE bank_core GTest::gtest_main)
 gtest_discover_tests(tests)
