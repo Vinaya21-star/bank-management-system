@@ -56,6 +56,18 @@ void Bank::transfer(int from_id, int to_id, std::int64_t cents) {
   to.deposit(cents, TransactionType::TransferIn, time);
 }
 
+std::vector<int> Bank::month_end() {
+  std::vector<int> failed;
+  for (const auto& [id, account] : accounts_) {
+    try {
+      account->month_end();
+    } catch (const BankError&) {
+      failed.push_back(id);
+    }
+  }
+  return failed;
+}
+
 Account& Bank::get(int id) const {
   const auto it = accounts_.find(id);
   if (it == accounts_.end()) {

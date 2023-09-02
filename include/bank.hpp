@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <vector>
 
 #include "account.hpp"
 
@@ -30,6 +31,11 @@ class Bank {
 
   // Moves the money completely, or throws and changes neither account.
   void transfer(int from_id, int to_id, std::int64_t cents);
+
+  // Runs month_end on every account. One account that can't take its interest
+  // (its balance would overflow) must not stop the others, so failures are
+  // returned as a list of account numbers. An empty list means all went well.
+  std::vector<int> month_end();
 
  private:
   Account& get(int id) const;

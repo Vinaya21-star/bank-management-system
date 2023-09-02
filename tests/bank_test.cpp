@@ -89,6 +89,32 @@ TEST(Bank, NeverReusesANumber) {
   EXPECT_NE(open_savings(bank, "Ravi"), first);
 }
 
+TEST(BankMonthEnd, PaysInterestOnlyWhereItIsDue) {
+  Bank bank;
+  const int saver = bank.open(
+      std::make_unique<SavingsAccount>(bank.next_id(), "Asha", 1200));
+  const int spender = open_current(bank, "Ravi", 50000);
+  bank.deposit(saver, 10000);
+  bank.deposit(spender, 10000);
+
+  EXPECT_TRUE(bank.month_end().empty());
+
+  EXPECT_EQ(bank.find(saver).balance(), 10100);
+  EXPECT_EQ(bank.find(spender).balance(), 10000);
+}
+
+TEST(BankMonthEnd, OneFailureIsReportedAndDoesNotStopTheRest) {
+  Bank bank;
+  const int full = open_savings(bank, "Full");
+  const int saver = bank.open(
+      std::make_unique<SavingsAccount>(bank.next_id(), "Asha", 1200));
+  bank.deposit(full, std::numeric_limits<std::int64_t>::max());
+  bank.deposit(saver, 10000);
+
+  EXPECT_EQ(bank.month_end(), std::vector<int>{full});
+  EXPECT_EQ(bank.find(saver).balance(), 10100);
+}
+
 TEST(BankTransfer, MovesTheMoney) {
   Bank bank;
   const int from = open_savings(bank, "Asha");
