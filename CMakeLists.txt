@@ -33,6 +33,7 @@ target_include_directories(bank_core PUBLIC include)
 
 add_executable(tests
   tests/account_test.cpp
-  tests/bank_test.cpp)
+  tests/bank_test.cpp
+  tests/third_account_type_test.cpp)
 target_link_libraries(tests PRIVATE bank_core GTest::gtest_main)
 gtest_discover_tests(tests)
