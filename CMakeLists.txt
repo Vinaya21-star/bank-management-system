@@ -36,6 +36,7 @@ target_include_directories(bank_core PUBLIC include)
 add_executable(tests
   tests/account_test.cpp
   tests/bank_test.cpp
+  tests/parse_test.cpp
   tests/record_test.cpp
   tests/storage_test.cpp
   tests/third_account_type_test.cpp)

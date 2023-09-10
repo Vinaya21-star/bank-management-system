@@ -3,7 +3,6 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-#include <charconv>
 #include <cstdint>
 #include <fstream>
 #include <map>
@@ -15,6 +14,7 @@
 
 #include "bank_error.hpp"
 #include "current_account.hpp"
+#include "parse.hpp"
 #include "record.hpp"
 #include "savings_account.hpp"
 #include "storage_error.hpp"
@@ -38,16 +38,13 @@ std::unique_ptr<Account> make_account(const std::string& type, int id,
   throw StorageError("unknown account type '" + type + "'");
 }
 
-// Works for int and std::int64_t. The whole text must be a number that fits.
 template <typename Integer>
-Integer parse_integer(const std::string& text) {
-  Integer value = 0;
-  const char* end = text.data() + text.size();
-  const auto [stopped_at, error] = std::from_chars(text.data(), end, value);
-  if (error != std::errc() || stopped_at != end) {
+Integer require_integer(const std::string& text) {
+  const std::optional<Integer> value = parse_integer<Integer>(text);
+  if (!value) {
     throw StorageError("'" + text + "' isn't a valid number");
   }
-  return value;
+  return *value;
 }
 
 void require_record(const Fields& fields, const std::string& name,
@@ -96,24 +93,24 @@ class Loader {
     if (fields[1] != kFormatVersion) {
       throw StorageError("unknown format version '" + fields[1] + "'");
     }
-    next_id_ = parse_integer<int>(fields[2]);
+    next_id_ = require_integer<int>(fields[2]);
   }
 
   void add_account(const Fields& fields) {
     require_record(fields, "account", 5);
-    const int id = parse_integer<int>(fields[1]);
+    const int id = require_integer<int>(fields[1]);
     if (accounts_.contains(id)) {
       throw StorageError("account " + fields[1] + " appears twice");
     }
     accounts_[id] = make_account(fields[2], id, fields[4],
-                                 parse_integer<std::int64_t>(fields[3]));
+                                 require_integer<std::int64_t>(fields[3]));
   }
 
   // Runs the transaction again, so the rules for deposits and withdrawals also
   // check the file, and the balance is never set from outside the account.
   void add_transaction(const Fields& fields) {
     require_record(fields, "transaction", 6);
-    const auto found = accounts_.find(parse_integer<int>(fields[1]));
+    const auto found = accounts_.find(require_integer<int>(fields[1]));
     if (found == accounts_.end()) {
       throw StorageError("transaction for unknown account " + fields[1]);
     }
@@ -123,21 +120,21 @@ class Loader {
     if (!type) {
       throw StorageError("unknown transaction type '" + fields[2] + "'");
     }
-    const auto cents = parse_integer<std::int64_t>(fields[3]);
-    const auto time = parse_integer<std::int64_t>(fields[4]);
+    const auto cents = require_integer<std::int64_t>(fields[3]);
+    const auto time = require_integer<std::int64_t>(fields[4]);
     if (is_incoming(*type)) {
       account.deposit(cents, *type, time);
     } else {
       account.withdraw(cents, *type, time);
     }
-    if (account.balance() != parse_integer<std::int64_t>(fields[5])) {
+    if (account.balance() != require_integer<std::int64_t>(fields[5])) {
       throw StorageError("the balance doesn't follow from the history");
     }
   }
 
   void add_end(const Fields& fields) {
     require_record(fields, "end", 2);
-    if (parse_integer<int>(fields[1]) != lines_) {
+    if (require_integer<int>(fields[1]) != lines_) {
       throw StorageError("lines are missing or repeated");
     }
     ended_ = true;
