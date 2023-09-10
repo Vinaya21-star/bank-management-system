@@ -1,6 +1,9 @@
 #include "storage.hpp"
 
 #include <gtest/gtest.h>
+#include <signal.h>
+#include <sys/resource.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include <cstdint>
@@ -169,6 +172,56 @@ TEST_F(StorageTest, HalfWrittenTemporaryFileIsIgnored) {
   expect_same(Storage(path).load(), bank);
   Storage(path).save(bank);
   EXPECT_FALSE(fs::exists(path.string() + ".tmp"));
+}
+
+// Saves the bank in a second process whose files may not grow past `max_bytes`.
+// The system sends SIGXFSZ in the middle of the write that crosses the limit,
+// which stops a save half way at the same place every time. Returns the
+// process's exit code.
+int save_with_size_limit(const fs::path& path, const Bank& bank,
+                         std::size_t max_bytes, void (*on_limit)(int)) {
+  const pid_t child = ::fork();
+  if (child == 0) {
+    ::signal(SIGXFSZ, on_limit);
+    const rlimit limit = {max_bytes, max_bytes};
+    ::setrlimit(RLIMIT_FSIZE, &limit);
+    try {
+      Storage(path).save(bank);
+    } catch (const StorageError&) {
+      ::_exit(1);
+    }
+    ::_exit(0);
+  }
+  int status = 0;
+  ::waitpid(child, &status, 0);
+  return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+}
+
+TEST_F(StorageTest, DyingHalfWayThroughASaveKeepsTheOldFile) {
+  Bank bank = example_bank();
+  Storage(path).save(bank);
+  const std::string before = read();
+  bank.deposit(1, 500);
+
+  // Leaving at once, without any clean-up, is what a crash looks like.
+  const auto die = [](int) { ::_exit(9); };
+  ASSERT_EQ(save_with_size_limit(path, bank, before.size() / 2, die), 9);
+
+  EXPECT_EQ(fs::file_size(path.string() + ".tmp"), before.size() / 2);
+  EXPECT_EQ(read(), before);
+}
+
+TEST_F(StorageTest, FailedWriteIsReportedAndKeepsTheOldFile) {
+  Bank bank = example_bank();
+  Storage(path).save(bank);
+  const std::string before = read();
+  bank.deposit(1, 500);
+
+  // With the signal ignored the write returns an error, like on a full disk.
+  ASSERT_EQ(save_with_size_limit(path, bank, before.size() / 2, SIG_IGN), 1);
+
+  EXPECT_FALSE(fs::exists(path.string() + ".tmp"));
+  EXPECT_EQ(read(), before);
 }
 
 TEST_F(StorageTest, FailedSaveKeepsTheOldFile) {

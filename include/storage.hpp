@@ -24,7 +24,8 @@ class Storage {
   // never changed by loading.
   Bank load() const;
 
-  // Throws StorageError if it fails, in which case the old file is still there.
+  // Throws StorageError if it fails. Even then, or if the program is killed
+  // half way, the file holds one complete version: the old one or the new one.
   void save(const Bank& bank) const;
 
  private:
