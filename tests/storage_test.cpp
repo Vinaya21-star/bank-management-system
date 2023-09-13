@@ -21,6 +21,7 @@
 #include "record.hpp"
 #include "savings_account.hpp"
 #include "storage_error.hpp"
+#include "temporary_directory.hpp"
 
 namespace fs = std::filesystem;
 
@@ -44,15 +45,6 @@ void expect_same(const Bank& actual, const Bank& expected) {
 
 class StorageTest : public ::testing::Test {
  protected:
-  // The process number keeps tests that run at the same time apart.
-  StorageTest()
-      : directory(fs::temp_directory_path() /
-                  ("bank_storage_test_" + std::to_string(::getpid()))),
-        path(directory / "bank.txt") {
-    fs::create_directories(directory);
-  }
-  ~StorageTest() override { fs::remove_all(directory); }
-
   std::string read() const {
     std::ifstream file(path, std::ios::binary);
     return {std::istreambuf_iterator<char>(file), {}};
@@ -74,8 +66,8 @@ class StorageTest : public ::testing::Test {
     EXPECT_EQ(read(), text) << "loading must not change the file";
   }
 
-  fs::path directory;
-  fs::path path;
+  TemporaryDirectory directory;
+  fs::path path = directory.path() / "bank.txt";
 };
 
 Bank example_bank() {
