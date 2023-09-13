@@ -35,14 +35,21 @@ add_library(bank_core
   src/transaction.cpp)
 target_include_directories(bank_core PUBLIC include)
 
+add_executable(bank src/main.cpp)
+target_link_libraries(bank PRIVATE bank_core)
+
 add_executable(tests
   tests/account_test.cpp
   tests/bank_test.cpp
   tests/menu_test.cpp
   tests/money_test.cpp
   tests/parse_test.cpp
+  tests/program_test.cpp
   tests/record_test.cpp
   tests/storage_test.cpp
   tests/third_account_type_test.cpp)
 target_link_libraries(tests PRIVATE bank_core GTest::gtest_main)
+# program_test runs the real program, so it has to be built and found.
+add_dependencies(tests bank)
+target_compile_definitions(tests PRIVATE BANK_PROGRAM="$<TARGET_FILE:bank>")
 gtest_discover_tests(tests)
