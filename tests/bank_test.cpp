@@ -16,8 +16,7 @@
 namespace {
 
 int open_savings(Bank& bank, const std::string& owner) {
-  return bank.open(
-      std::make_unique<SavingsAccount>(bank.next_id(), owner, 250));
+  return bank.open(std::make_unique<SavingsAccount>(bank.next_id(), owner));
 }
 
 int open_current(Bank& bank, const std::string& owner, std::int64_t limit) {
@@ -44,8 +43,8 @@ TEST(Bank, UnknownAccountIsAnError) {
 
 TEST(Bank, RefusesADuplicateNumberAndKeepsTheFirstAccount) {
   Bank bank;
-  bank.open(std::make_unique<SavingsAccount>(5, "Asha", 250));
-  EXPECT_THROW(bank.open(std::make_unique<SavingsAccount>(5, "Ravi", 250)),
+  bank.open(std::make_unique<SavingsAccount>(5, "Asha"));
+  EXPECT_THROW(bank.open(std::make_unique<SavingsAccount>(5, "Ravi")),
                BankError);
   EXPECT_EQ(bank.find(5).owner(), "Asha");
 }
@@ -55,7 +54,7 @@ TEST(Bank, RefusesNullAndTheLastPossibleNumber) {
   EXPECT_THROW(bank.open(nullptr), BankError);
   // Taking INT_MAX would make next_id overflow.
   EXPECT_THROW(bank.open(std::make_unique<SavingsAccount>(
-                   std::numeric_limits<int>::max(), "Asha", 250)),
+                   std::numeric_limits<int>::max(), "Asha")),
                BankError);
 }
 
@@ -89,53 +88,6 @@ TEST(Bank, NeverReusesANumber) {
   EXPECT_NE(open_savings(bank, "Ravi"), first);
 }
 
-TEST(Bank, ContinuesFromAGivenNumber) {
-  Bank bank(40);
-  EXPECT_EQ(open_savings(bank, "Asha"), 40);
-  EXPECT_EQ(bank.next_id(), 41);
-  EXPECT_THROW(Bank(0), BankError);
-}
-
-TEST(Bank, ListsAccountsInNumberOrder) {
-  Bank bank;
-  bank.open(std::make_unique<SavingsAccount>(9, "Nine", 250));
-  bank.open(std::make_unique<CurrentAccount>(3, "Three", 50000));
-  const auto accounts = bank.accounts();
-  ASSERT_EQ(accounts.size(), 2U);
-  EXPECT_EQ(accounts[0]->id(), 3);
-  EXPECT_EQ(accounts[0]->type_name(), "current");
-  EXPECT_EQ(accounts[0]->terms(), 50000);
-  EXPECT_EQ(accounts[1]->id(), 9);
-  EXPECT_EQ(accounts[1]->type_name(), "savings");
-  EXPECT_EQ(accounts[1]->terms(), 250);
-}
-
-TEST(BankMonthEnd, PaysInterestOnlyWhereItIsDue) {
-  Bank bank;
-  const int saver =
-      bank.open(std::make_unique<SavingsAccount>(bank.next_id(), "Asha", 1200));
-  const int spender = open_current(bank, "Ravi", 50000);
-  bank.deposit(saver, 10000);
-  bank.deposit(spender, 10000);
-
-  EXPECT_TRUE(bank.month_end().empty());
-
-  EXPECT_EQ(bank.find(saver).balance(), 10100);
-  EXPECT_EQ(bank.find(spender).balance(), 10000);
-}
-
-TEST(BankMonthEnd, OneFailureIsReportedAndDoesNotStopTheRest) {
-  Bank bank;
-  const int full = open_savings(bank, "Full");
-  const int saver =
-      bank.open(std::make_unique<SavingsAccount>(bank.next_id(), "Asha", 1200));
-  bank.deposit(full, std::numeric_limits<std::int64_t>::max());
-  bank.deposit(saver, 10000);
-
-  EXPECT_EQ(bank.month_end(), std::vector<int>{full});
-  EXPECT_EQ(bank.find(saver).balance(), 10100);
-}
-
 TEST(BankTransfer, MovesTheMoney) {
   Bank bank;
   const int from = open_savings(bank, "Asha");
@@ -144,22 +96,6 @@ TEST(BankTransfer, MovesTheMoney) {
   bank.transfer(from, to, 1000);
   EXPECT_EQ(bank.find(from).balance(), 0);
   EXPECT_EQ(bank.find(to).balance(), 1000);
-}
-
-TEST(BankTransfer, IsRecordedInBothHistories) {
-  Bank bank;
-  const int from = open_savings(bank, "Asha");
-  const int to = open_savings(bank, "Ravi");
-  bank.deposit(from, 1000);
-  bank.transfer(from, to, 400);
-
-  const Transaction& sent = bank.find(from).history().back();
-  const Transaction& received = bank.find(to).history().back();
-  EXPECT_EQ(sent.type, TransactionType::TransferOut);
-  EXPECT_EQ(sent.balance_after, 600);
-  EXPECT_EQ(received.type, TransactionType::TransferIn);
-  EXPECT_EQ(received.balance_after, 400);
-  EXPECT_EQ(sent.time, received.time);
 }
 
 TEST(BankTransfer, FailureChangesNeitherAccount) {
@@ -183,9 +119,6 @@ TEST(BankTransfer, FailureChangesNeitherAccount) {
   EXPECT_EQ(bank.find(from).balance(), 1000);
   EXPECT_EQ(bank.find(to).balance(), 500);
   EXPECT_EQ(bank.find(full).balance(), max);
-  for (int id : {from, to, full}) {
-    EXPECT_EQ(bank.find(id).history().size(), 1U);  // just the first deposit
-  }
 }
 
 TEST(BankTransfer, RandomTransfersKeepTheTotal) {

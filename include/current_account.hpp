@@ -9,9 +9,6 @@ class CurrentAccount : public Account {
   CurrentAccount(int id, std::string owner, std::int64_t overdraft_limit);
 
   std::int64_t available() const override;
-  void month_end() override {}  // no interest and no fees
-  std::string type_name() const override { return "current"; }
-  std::int64_t terms() const override { return overdraft_limit_; }
 
  private:
   std::int64_t overdraft_limit_;

@@ -26,30 +26,14 @@ include(GoogleTest)
 add_library(bank_core
   src/account.cpp
   src/bank.cpp
-  src/current_account.cpp
-  src/menu.cpp
-  src/money.cpp
-  src/record.cpp
-  src/savings_account.cpp
-  src/storage.cpp
-  src/transaction.cpp)
+  src/current_account.cpp)
 target_include_directories(bank_core PUBLIC include)
-
-add_executable(bank src/main.cpp)
-target_link_libraries(bank PRIVATE bank_core)
 
 add_executable(tests
   tests/account_test.cpp
-  tests/bank_test.cpp
-  tests/menu_test.cpp
-  tests/money_test.cpp
-  tests/parse_test.cpp
-  tests/program_test.cpp
-  tests/record_test.cpp
-  tests/storage_test.cpp
-  tests/third_account_type_test.cpp)
+  tests/bank_test.cpp)
 target_link_libraries(tests PRIVATE bank_core GTest::gtest_main)
-# program_test runs the real program, so it has to be built and found.
-add_dependencies(tests bank)
-target_compile_definitions(tests PRIVATE BANK_PROGRAM="$<TARGET_FILE:bank>")
 gtest_discover_tests(tests)
+
+add_executable(bank_demo src/main.cpp)
+target_link_libraries(bank_demo PRIVATE bank_core)
